@@ -9,15 +9,14 @@ class TemperatureTracker
     public delegate bool ResetHandler();
     public event ResetHandler Notify;
 
-    public List<Room> rooms { get; set; } = new();
+    public Room room { get; set; }
 
     public void NotifyTemperatureChange()
     {
         for (int i = 0; i < 50; i++)
         {
             Thread.Sleep(Random.Shared.Next(200, 1000));
-            Room ChosenRoom = rooms[Random.Shared.Next(0, rooms.Count)];
-            Console.WriteLine("temperature of {0}: {1}",ChosenRoom.name,ChosenRoom.temperature = Random.Shared.Next(18, 28));
+            Console.WriteLine("temperature of {0}: {1}", room.name, room.temperature = Random.Shared.Next(18, 28));
             if (Notify.Invoke()) break;
         }
     }
@@ -40,14 +39,27 @@ class Program
             new Room{name = "Hallway", temperature = 0},
         };
 
-        TemperatureTracker trackers = new TemperatureTracker();
-        trackers.Notify += () => false;
-        trackers.rooms.AddRange(rooms);
-        Thread thread = new Thread(trackers.NotifyTemperatureChange);
-        thread.Start();
+        List<TemperatureTracker> temperatureTrackers = new List<TemperatureTracker>
+        {
+            new TemperatureTracker{room = rooms[0]},
+            new TemperatureTracker{room = rooms[1]},
+            new TemperatureTracker{room = rooms[2]},
+            new TemperatureTracker{room = rooms[3]},
+        };
+
+        temperatureTrackers.ForEach(e => e.Notify += () => false);
+
+        Thread[] threads = new Thread[4];
+        for (int i = 0; i < threads.Length; i++)
+        {
+            threads[i] = new Thread(temperatureTrackers[i].NotifyTemperatureChange);
+        }
+
+        Array.ForEach(threads, e=>e.Start());
+
         Thread.Sleep(5000);
 
-        trackers.Notify += () => true;
+        temperatureTrackers.ForEach(e => e.Notify += () => true);
         Console.ReadLine();
     }
 }
